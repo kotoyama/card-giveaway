@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Розыгрыш карты</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070b14;--ice:#5ef0ff;--vio:#8b5cf6;--pump:#ff9a3c;--tx:#e8f1ff;--mut:#8b9bb8;--bd:rgba(255,255,255,.12)}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:var(--bg);color:var(--tx);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:hidden}
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.aurora i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.33;animation:drift 18s ease-in-out infinite alternate}
+.aurora i:nth-child(1){background:var(--ice);top:-22%;left:-15%}
+.aurora i:nth-child(2){background:var(--vio);bottom:-28%;right:-12%;animation-delay:-6s}
+.aurora i:nth-child(3){background:var(--pump);top:40%;left:45%;width:26vmax;height:26vmax;opacity:.16;animation-delay:-12s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.2)}}
+main{max-width:980px;margin:0 auto;padding:28px 18px 70px}
+h1,h2{font-family:Unbounded,sans-serif;font-weight:800;line-height:1.2}
+h2{font-size:clamp(20px,4vw,28px);margin-bottom:6px}
+.logo{display:inline-block;font:800 15px Unbounded;color:var(--ice);margin-bottom:26px;text-decoration:none}
+.glass{background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:22px;padding:26px;backdrop-filter:blur(14px)}
+.grid{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:30px;align-items:start}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.card{max-width:300px;margin:auto}}
+.mut{color:var(--mut)}
+label{display:block;font-size:14px;color:var(--mut);margin:16px 0 6px}
+input{width:100%;padding:13px 15px;border-radius:14px;border:1px solid var(--bd);background:rgba(0,0,0,.3);color:var(--tx);font:inherit;outline:0;transition:.25s}
+input:focus{border-color:var(--ice);box-shadow:0 0 0 4px rgba(94,240,255,.16)}
+button{cursor:pointer;border:0;border-radius:14px;padding:13px 22px;font:800 15px Manrope;color:#04121a;background:linear-gradient(120deg,var(--ice),#a78bfa,var(--pump));background-size:200% 100%;transition:.3s}
+button:hover{background-position:100% 0;transform:translateY(-2px);box-shadow:0 10px 30px -8px var(--ice)}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.row{display:flex;gap:10px;margin-top:14px}.row input{flex:1}
+.drop{border:2px dashed var(--bd);border-radius:16px;min-height:140px;display:grid;place-items:center;text-align:center;color:var(--mut);cursor:pointer;transition:.3s;overflow:hidden}
+.drop:hover,.drop.on{border-color:var(--ice);background:rgba(94,240,255,.07)}
+.drop img{max-height:260px;max-width:100%;display:block}
+.card{perspective:900px}
+.face{position:relative;border-radius:18px;overflow:hidden;transition:transform .12s;animation:float 5s ease-in-out infinite;box-shadow:0 30px 60px -20px rgba(94,240,255,.45)}
+.face img{display:block;width:100%}
+.face::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.4),transparent 55%);mix-blend-mode:overlay;pointer-events:none}
+@keyframes float{50%{translate:0 -10px}}
+.bar{height:14px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:16px 0 8px}
+.bar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--ice),var(--vio),var(--pump),var(--ice));background-size:200% 100%;animation:flow 2s linear infinite;transition:width .9s cubic-bezier(.2,.9,.3,1)}
+@keyframes flow{to{background-position:-200% 0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.chip{padding:5px 12px;border-radius:99px;background:rgba(94,240,255,.1);border:1px solid rgba(94,240,255,.3);font-size:14px;animation:pop .55s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.2) rotate(-10deg)}}
+.err{color:#ff7a8a;min-height:22px;font-size:14px;margin-top:8px}
+.win{text-align:center;padding:18px;border-radius:18px;border:1px solid var(--pump);background:rgba(255,154,60,.08);margin-top:14px;animation:glow 2s ease-in-out infinite}
+.win .wn{font:800 clamp(24px,6vw,38px) Unbounded;margin-top:6px;word-break:break-all}
+.win.spin .wn{filter:blur(1.5px);color:var(--mut)}
+@keyframes glow{50%{box-shadow:0 0 50px -8px var(--pump)}}
+.item{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--bd)}.item a{color:var(--ice);font-weight:700}.item button{padding:6px 12px;font-size:13px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+.page{animation:rise .7s cubic-bezier(.2,.9,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<canvas id="fx"></canvas>
+<main><a class="logo" href="#">🎁 Розыгрыш карты</a><div id="app"><p class="mut">Загрузка…</p></div><noscript><p class="mut">Нужен включённый JavaScript.</p></noscript></main>
+
+<script type="module">
+const SUPABASE_URL="https://wgrywtphnongntcshujm.supabase.co/rest/v1/",SUPABASE_KEY="sb_publishable_MIA-j0rB2Belt3tlh9jPZg_susHFQU6";
+const TG_BOT="mangabuff_card_giveaway_bot";
+let createClient,loadErr;
+try{({createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm"))}catch(e){loadErr=e}
+
+const $=s=>document.querySelector(s), app=$("#app"), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const sb=SUPABASE_URL&&SUPABASE_KEY&&!loadErr?createClient(SUPABASE_URL,SUPABASE_KEY):null;
+let unsub,tok=null,me={};
+try{const z=JSON.parse(localStorage.getItem("sess")||"null");if(z&&z.exp>Date.now()){tok=z.t;me=z}}catch(e){}
+addEventListener("hashchange",route);route();
+
+function route(){
+  unsub?.();
+  if(loadErr){app.innerHTML=`<section class="glass page"><h2>Не загрузился Supabase</h2><p class="mut">Скрипты не открылись: страница запущена в песочнице (например, в превью чата) или заблокирован cdn.jsdelivr.net. Открой сайт обычной ссылкой в браузере, при необходимости с VPN.</p></section>`;return}
+  if(!sb){console.error("Заполни SUPABASE_URL, SUPABASE_KEY и TG_BOT в index.html");app.innerHTML=`<section class="glass page"><h2>Сервис временно недоступен</h2></section>`;return}
+  const id=location.hash.slice(1);id==="admin"?admin():id?view(id):home();
+}
+
+function tilt(el){
+  const f=el.querySelector(".face");
+  el.onpointermove=e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    f.style.transform=`rotateY(${(x-.5)*26}deg) rotateX(${(.5-y)*26}deg)`;f.style.setProperty("--x",x*100+"%");f.style.setProperty("--y",y*100+"%")};
+  el.onpointerleave=()=>f.style.transform="";
+}
+
+function shrink(file){
+  return new Promise(res=>{const im=new Image();im.onload=()=>{const w=Math.min(420,im.width),c=document.createElement("canvas");
+    c.width=w;c.height=im.height*w/im.width;c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.85))};
+    im.src=URL.createObjectURL(file)});
+}
+
+function create(box){
+  let img="";
+  box.innerHTML=`<section class="glass" style="margin-top:22px"><h2>Новый розыгрыш</h2><p class="mut">Загрузи карту, задай число участников — и делись ссылкой.</p>
+  <label>Карта</label><div class="drop" id="drop" tabindex="0"><span>Перетащи картинку или нажми</span></div><input type="file" id="file" accept="image/*" hidden>
+  <label>Название</label><input id="title" maxlength="60" placeholder="Сатору Годжо">
+  <label>Сколько участников нужно для розыгрыша</label><input id="max" type="number" min="2" max="500" value="10">
+  <div class="err" id="err"></div><button id="go">Создать розыгрыш</button></section>`;
+  const drop=$("#drop"),file=$("#file");
+  const take=async f=>{if(!f||!f.type.startsWith("image/"))return;img=await shrink(f);drop.innerHTML=`<img src="${img}" alt="">`};
+  drop.onclick=()=>file.click();file.onchange=()=>take(file.files[0]);
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add("on")};drop.ondragleave=()=>drop.classList.remove("on");
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove("on");take(e.dataTransfer.files[0])};
+  $("#go").onclick=async()=>{
+    const max=+$("#max").value,title=$("#title").value.trim()||"Розыгрыш карты";
+    if(!img)return $("#err").textContent="Добавь картинку карты.";
+    if(!(max>=2&&max<=500))return $("#err").textContent="Участников должно быть от 2 до 500.";
+    $("#go").disabled=true;
+    try{location.hash=await call("create_giveaway",{p_title:title,p_image:img,p_max:max})}
+    catch(e){$("#err").textContent=e.message;$("#go").disabled=false}
+  };
+}
+
+function view(id){
+  let first=true,shown=0,played=false,img="";
+  app.innerHTML=`<div class="grid page"><div class="card" id="card"><div class="face"><img id="img" alt="Карта"></div></div>
+  <section class="glass"><h2 id="t"></h2><p class="mut" id="sub"></p><div class="bar"><b id="bar"></b></div>
+  <div id="act"></div><div class="chips" id="chips"></div>
+  <label>Ссылка для друзей</label><div class="row" style="margin:0"><input id="link" readonly><button id="copy">Копировать</button></div></section></div>`;
+  tilt($("#card"));$("#link").value=location.href;
+  $("#copy").onclick=async()=>{await navigator.clipboard.writeText(location.href);$("#copy").textContent="Скопировано ✓";setTimeout(()=>$("#copy").textContent="Копировать",1500)};
+
+  const onData=async d=>{
+    if(!d){app.innerHTML=`<section class="glass page"><h2>Розыгрыш не найден</h2><p class="mut">Проверь ссылку или создай новый.</p></section>`;return}
+    const n=d.participants.length;
+    $("#img").src=d.image;$("#t").textContent=d.title;$("#bar").style.width=n/d.max*100+"%";
+    $("#sub").textContent=d.winner?`Розыгрыш завершён · участников: ${n}`:`${n} из ${d.max} · розыгрыш начнётся сам, когда наберётся ${d.max}`;
+    const chips=$("#chips");
+    d.participants.slice(shown).forEach((p,i)=>{const c=document.createElement("span");c.className="chip";c.style.animationDelay=i*60+"ms";c.textContent="@"+p;chips.append(c)});
+    shown=n;
+
+    if(d.winner&&!played){
+      played=true;
+      $("#act").innerHTML=`<div class="win ${first?"":"spin"}"><span class="mut">Победитель</span><div class="wn" id="wn"></div></div>`;
+      const wn=$("#wn");
+      if(first){wn.textContent="@"+d.winner}
+      else{let t=40;const t0=performance.now();
+        while(performance.now()-t0<3800){wn.textContent="@"+d.participants[Math.random()*n|0];await sleep(t);t*=1.07}
+        wn.textContent="@"+d.winner;$(".win").classList.remove("spin");confetti()}
+    }else if(!d.winner&&first){
+      $("#act").innerHTML=`<p class="mut" style="margin-top:14px">Войди через Telegram, чтобы участвовать. Ник подтверждается автоматически.</p><div id="tg" style="margin-top:10px"></div><div class="err" id="err"></div>`;
+      tgButton($("#tg"),join);
+    }
+    first=false;
+  };
+  let iv;
+  const load=async()=>{
+    const {data,error}=await sb.rpc("get_giveaway",{p_id:id,p_img:!img});
+    if(error)return;
+    if(!data){clearInterval(iv);return onData(null)}
+    img=img||data.image;
+    onData({...data,image:img,participants:data.nicks});
+  };
+  load();iv=setInterval(load,4000);
+  unsub=()=>clearInterval(iv);
+
+  async function join(u){
+    const err=$("#err");err.textContent="";$("#tg").style.opacity=.4;
+    const {error}=await sb.rpc("join_giveaway",{p_id:id,p_user:u});
+    if(error){err.textContent=error.message;$("#tg").style.opacity=1;return}
+    load();
+    $("#act").innerHTML=`<p class="mut" style="margin-top:14px">✓ Ты в игре, @${String(u.username).toLowerCase().replace(/[<>&"]/g,"")}. Жди розыгрыш: результат появится тут сам.</p>`;
+  }
+}
+
+function home(){app.innerHTML=`<section class="glass page" style="max-width:520px"><h2>Розыгрыши карт</h2><p class="mut">Ссылку на розыгрыш даёт организатор: открой её и войди через Telegram.</p><p style="margin-top:14px"><a href="#admin" style="color:var(--ice)">Вход для организаторов</a></p></section>`}
+
+async function call(fn,a){
+  const {data,error}=await sb.rpc(fn,{p_token:tok,...a});
+  if(error){if(/Сессия/.test(error.message)){tok=null;try{localStorage.removeItem("sess")}catch(e){}admin()}throw Error(error.message)}
+  return data;
+}
+
+function admin(){
+  if(!tok){
+    app.innerHTML=`<section class="glass page" style="max-width:520px"><h2>Вход для организаторов</h2><p class="mut">Только ники из белого списка.</p><div id="tg" style="margin-top:12px"></div><div class="err" id="err"></div></section>`;
+    return tgButton($("#tg"),async u=>{
+      const {data,error}=await sb.rpc("admin_login",{p_user:u});
+      if(error)return $("#err").textContent=error.message;
+      tok=data.token;me={nick:data.nick,sup:data.super};
+      try{localStorage.setItem("sess",JSON.stringify({t:tok,exp:Date.now()+2592e6,...me}))}catch(e){}
+      admin()});
+  }
+  app.innerHTML=`<div class="page"><section class="glass"><div class="row" style="margin:0;justify-content:space-between;align-items:center"><h2>@${me.nick}${me.sup?" · суперадмин":""}</h2><button id="out">Выйти</button></div></section><div id="mk"></div>
+  <section class="glass" style="margin-top:22px"><h2>${me.sup?"Все розыгрыши":"Мои розыгрыши"}</h2><div id="list"></div></section>
+  ${me.sup?`<section class="glass" style="margin-top:22px"><h2>Организаторы</h2><div class="row"><input id="an" placeholder="@ник нового организатора"><button id="aa">Добавить</button></div><div class="err" id="ae"></div><div id="al"></div></section>`:""}</div>`;
+  $("#out").onclick=async()=>{try{await sb.rpc("admin_logout",{p_token:tok})}catch(e){}tok=null;try{localStorage.removeItem("sess")}catch(e){}admin()};
+  create($("#mk"));
+  const draw=async()=>{
+    const L=await call("my_giveaways",{}),box=$("#list");box.innerHTML=L.length?"":`<p class="mut">Пока пусто.</p>`;
+    for(const g of L){
+      const r=document.createElement("div"),a=document.createElement("a"),m=document.createElement("span"),d=document.createElement("button");
+      r.className="item";a.href="#"+g.id;a.textContent=g.title;m.className="mut";
+      m.textContent=`${g.count}/${g.max} · ${g.winner?"победитель @"+g.winner:"идёт набор"}${me.sup?" · от @"+g.owner:""}`;
+      d.textContent="Удалить";d.onclick=async()=>{if(confirm("Удалить розыгрыш?")){await call("delete_giveaway",{p_id:g.id});draw()}};
+      r.append(a,m,d);box.append(r)}
+  };
+  draw().catch(()=>{});
+  if(me.sup){
+    const rd=async(act,n)=>{try{
+      const L=await call("manage_admins",{p_action:act,p_nick:n||null});$("#ae").textContent="";$("#al").innerHTML="";
+      for(const x of L){const r=document.createElement("div"),s=document.createElement("span");r.className="item";
+        s.textContent="@"+x.nick+(x.super?" · суперадмин":x.bound?"":" · ещё не входил");r.append(s);
+        if(!x.super){const b=document.createElement("button");b.textContent="Убрать";b.onclick=()=>rd("remove",x.nick);r.append(b)}
+        $("#al").append(r)}}catch(e){$("#ae").textContent=e.message}};
+    $("#aa").onclick=()=>{rd("add",$("#an").value);$("#an").value=""};rd("list");
+  }
+}
+
+function tgButton(el,cb){
+  if(!TG_BOT){el.textContent="Не указан TG_BOT в index.html.";return}
+  window.onTgAuth=cb;const sc=document.createElement("script");sc.src="https://telegram.org/js/telegram-widget.js?22";sc.async=true;
+  Object.assign(sc.dataset,{telegramLogin:TG_BOT,size:"large",radius:"14",onauth:"onTgAuth(user)"});el.append(sc);
+}
+
+function confetti(){
+  const c=$("#fx"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const P=Array.from({length:180},()=>({x:innerWidth/2,y:innerHeight*.55,vx:(Math.random()-.5)*18,vy:-Math.random()*18-5,s:Math.random()*8+4,r:Math.random()*6,vr:(Math.random()-.5)*.4,h:[185,265,30,320][Math.random()*4|0]}));
+  (function f(){x.clearRect(0,0,c.width,c.height);let alive=0;
+    for(const p of P){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(p.y<c.height+20)alive++;
+      x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=`hsl(${p.h} 95% 62%)`;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()}
+    alive?requestAnimationFrame(f):x.clearRect(0,0,c.width,c.height)})();
+}
+</script>
+</body>
+</html>
