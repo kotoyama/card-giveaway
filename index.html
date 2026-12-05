@@ -51,7 +51,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-of
 .win .wn{font:800 clamp(24px,6vw,38px) Unbounded;margin-top:6px;word-break:break-all}
 .win.spin .wn{filter:blur(1.5px);color:var(--mut)}
 @keyframes glow{50%{box-shadow:0 0 50px -8px var(--pump)}}
-.item{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--bd)}.item a{color:var(--ice);font-weight:700}.item button{padding:6px 12px;font-size:13px}
+.item{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--bd)}
+.item>:first-child{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.item a{color:var(--ice);font-weight:700;text-decoration:none}.item a:hover{text-decoration:underline}
+.item>.mut{font-size:14px;text-align:right}
+.item>button{flex:none;padding:6px 12px;font-size:13px}
+@media(max-width:560px){.item>.mut{order:3;flex-basis:100%;text-align:left}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:50}
 .page{animation:rise .7s cubic-bezier(.2,.9,.3,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.97)}}
@@ -144,10 +149,10 @@ function view(id){
         while(performance.now()-t0<3800){wn.textContent="@"+d.participants[Math.random()*n|0];await sleep(t);t*=1.07}
         wn.textContent="@"+d.winner;$(".win").classList.remove("spin");confetti()}
     }else if(!d.winner&&first){
-      $("#act").innerHTML=`<p class="mut" style="margin-top:14px">Войди через Telegram: ник подтвердится автоматически.</p><div id="tg" style="margin-top:10px"></div>${d.manual?`<p class="mut" style="margin-top:18px">Или впиши свой ник, он не подтверждается:</p><div class="row" style="margin-top:8px"><input id="nick" maxlength="33" placeholder="@username"><button id="mj">Участвовать</button></div>`:""}<div class="err" id="err"></div>`;
+      $("#act").innerHTML=`<p class="mut" style="margin-top:14px">Войди через Telegram: ник подтвердится автоматически.</p><div id="tg" style="margin-top:10px"></div>${d.manual?`<p class="mut" style="margin-top:18px">Или впиши свой ник, он не подтверждается:</p><div class="row" style="margin-top:8px"><input id="nick" maxlength="33" placeholder="@username"><button id="mj">Участвовать</button></div>`:`<p class="mut" style="margin-top:14px;font-size:14px">Вход по нику в этом розыгрыше отключён.</p>`}<div class="err" id="err"></div>`;
       tgButton($("#tg"),join);
       if(d.manual){let sv="";try{sv=localStorage.getItem("nick")||""}catch(e){}
-        $("#nick").value=sv?"@"+sv:"";$("#mj").onclick=joinManual;$("#nick").onkeydown=e=>e.key==="Enter"&&joinManual()}
+        $("#nick").value=sv?"@"+sv:"";$("#mj").onclick=joinManual;$("#nick").onkeydown=e=>{if(e.key==="Enter")joinManual()}}
     }
     first=false;
   };
