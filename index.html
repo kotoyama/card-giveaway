@@ -64,7 +64,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-of
 <main><a class="logo" href="#">🎁 Розыгрыш карты</a><div id="app"><p class="mut">Загрузка…</p></div><noscript><p class="mut">Нужен включённый JavaScript.</p></noscript></main>
 
 <script type="module">
-const SUPABASE_URL = "https://wgrywtphnongntcshujm.supabase.co",SUPABASE_KEY="sb_publishable_MIA-j0rB2Belt3tlh9jPZg_susHFQU6";
+const SUPABASE_URL="https://wgrywtphnongntcshujm.supabase.co",SUPABASE_KEY="sb_publishable_MIA-j0rB2Belt3tlh9jPZg_susHFQU6";
 const TG_BOT="mangabuff_card_giveaway_bot";
 let createClient,loadErr;
 try{({createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm"))}catch(e){loadErr=e}
@@ -101,7 +101,7 @@ function create(box){
   <label>Карта</label><div class="drop" id="drop" tabindex="0"><span>Перетащи картинку или нажми</span></div><input type="file" id="file" accept="image/*" hidden>
   <label>Название</label><input id="title" maxlength="60" placeholder="Сатору Годжо">
   <label>Сколько участников нужно для розыгрыша</label><input id="max" type="number" min="2" max="500" value="10">
-  <div class="err" id="err"></div><button id="go">Создать розыгрыш</button></section>`;
+  <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="man" type="checkbox" checked style="width:auto"> Разрешить вход по нику без Telegram</label><div class="err" id="err"></div><button id="go">Создать розыгрыш</button></section>`;
   const drop=$("#drop"),file=$("#file");
   const take=async f=>{if(!f||!f.type.startsWith("image/"))return;img=await shrink(f);drop.innerHTML=`<img src="${img}" alt="">`};
   drop.onclick=()=>file.click();file.onchange=()=>take(file.files[0]);
@@ -112,7 +112,7 @@ function create(box){
     if(!img)return $("#err").textContent="Добавь картинку карты.";
     if(!(max>=2&&max<=500))return $("#err").textContent="Участников должно быть от 2 до 500.";
     $("#go").disabled=true;
-    try{location.hash=await call("create_giveaway",{p_title:title,p_image:img,p_max:max})}
+    try{location.hash=await call("create_giveaway",{p_title:title,p_image:img,p_max:max,p_manual:$("#man").checked})}
     catch(e){$("#err").textContent=e.message;$("#go").disabled=false}
   };
 }
@@ -137,15 +137,17 @@ function view(id){
 
     if(d.winner&&!played){
       played=true;
-      $("#act").innerHTML=`<div class="win ${first?"":"spin"}"><span class="mut">Победитель</span><div class="wn" id="wn"></div></div>`;
+      $("#act").innerHTML=`<div class="win ${first?"":"spin"}"><span class="mut">Победитель</span><div class="wn" id="wn"></div><small class="mut">${d.winner_verified?"✓ ник подтверждён через Telegram":"ник введён вручную и не подтверждён"}</small></div>`;
       const wn=$("#wn");
       if(first){wn.textContent="@"+d.winner}
       else{let t=40;const t0=performance.now();
         while(performance.now()-t0<3800){wn.textContent="@"+d.participants[Math.random()*n|0];await sleep(t);t*=1.07}
         wn.textContent="@"+d.winner;$(".win").classList.remove("spin");confetti()}
     }else if(!d.winner&&first){
-      $("#act").innerHTML=`<p class="mut" style="margin-top:14px">Войди через Telegram, чтобы участвовать. Ник подтверждается автоматически.</p><div id="tg" style="margin-top:10px"></div><div class="err" id="err"></div>`;
+      $("#act").innerHTML=`<p class="mut" style="margin-top:14px">Войди через Telegram: ник подтвердится автоматически.</p><div id="tg" style="margin-top:10px"></div>${d.manual?`<p class="mut" style="margin-top:18px">Или впиши свой ник, он не подтверждается:</p><div class="row" style="margin-top:8px"><input id="nick" maxlength="33" placeholder="@username"><button id="mj">Участвовать</button></div>`:""}<div class="err" id="err"></div>`;
       tgButton($("#tg"),join);
+      if(d.manual){let sv="";try{sv=localStorage.getItem("nick")||""}catch(e){}
+        $("#nick").value=sv?"@"+sv:"";$("#mj").onclick=joinManual;$("#nick").onkeydown=e=>e.key==="Enter"&&joinManual()}
     }
     first=false;
   };
@@ -160,10 +162,20 @@ function view(id){
   load();iv=setInterval(load,4000);
   unsub=()=>clearInterval(iv);
 
+  async function joinManual(){
+    const err=$("#err"),nick=$("#nick").value.trim().replace(/^@/,"").toLowerCase();err.textContent="";$("#mj").disabled=true;
+    const {data,error}=await sb.rpc("join_manual",{p_id:id,p_nick:nick});
+    if(error){err.textContent=error.message;$("#mj").disabled=false;return}
+    try{localStorage.setItem("nick",data)}catch(e){}
+    load();
+    $("#act").innerHTML=`<p class="mut" style="margin-top:14px">✓ Ты в игре, @${data}. Жди розыгрыш: результат появится тут сам.</p>`;
+  }
+
   async function join(u){
     const err=$("#err");err.textContent="";$("#tg").style.opacity=.4;
-    const {error}=await sb.rpc("join_giveaway",{p_id:id,p_user:u});
+    const {data,error}=await sb.rpc("join_giveaway",{p_id:id,p_user:u});
     if(error){err.textContent=error.message;$("#tg").style.opacity=1;return}
+    try{localStorage.setItem("nick",data)}catch(e){}
     load();
     $("#act").innerHTML=`<p class="mut" style="margin-top:14px">✓ Ты в игре, @${String(u.username).toLowerCase().replace(/[<>&"]/g,"")}. Жди розыгрыш: результат появится тут сам.</p>`;
   }
